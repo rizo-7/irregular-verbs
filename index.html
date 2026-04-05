@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>The Exam 20: Irregular Verbs</title>
+    <style>
+        :root {
+            --primary: #6366F1;
+            --success: #10B981;
+            --error: #EF4444;
+            --bg: #F8FAFC;
+        }
+
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background-color: var(--bg);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            touch-action: manipulation;
+        }
+
+        #quiz-app {
+            background: white;
+            width: 90%;
+            max-width: 480px;
+            padding: 25px;
+            border-radius: 24px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            text-align: center;
+            transition: background 0.3s;
+        }
+
+        .timer-container {
+            width: 100%;
+            height: 10px;
+            background: #E2E8F0;
+            border-radius: 5px;
+            margin-bottom: 25px;
+            overflow: hidden;
+        }
+
+        #timer-bar {
+            width: 100%;
+            height: 100%;
+            background: var(--primary);
+            transition: width 0.1s linear;
+        }
+
+        .verb-display {
+            font-size: 2.2rem;
+            font-weight: 800;
+            color: #1E293B;
+            text-transform: uppercase;
+        }
+
+        .instruction {
+            color: #64748B;
+            font-size: 1.1rem;
+            margin-bottom: 25px;
+            font-weight: 500;
+        }
+
+        .options-grid {
+            display: grid;
+            gap: 12px;
+        }
+
+        .choice-btn {
+            padding: 18px;
+            font-size: 1.2rem;
+            font-weight: 600;
+            border: 2px solid #E2E8F0;
+            border-radius: 15px;
+            background: white;
+            color: #334155;
+            cursor: pointer;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .choice-btn:active {
+            transform: scale(0.96);
+            background: #F1F5F9;
+        }
+
+        .hidden { display: none; }
+        #feedback { height: 30px; margin-top: 15px; font-weight: bold; font-size: 1.1rem; }
+    </style>
+</head>
+<body>
+
+<div id="quiz-app">
+    <div id="game-container">
+        <div class="timer-container"><div id="timer-bar"></div></div>
+        <div id="counter" style="color: #94A3B8; margin-bottom: 10px; font-weight: bold;">1 / 20</div>
+        
+        <div class="verb-display" id="main-verb">---</div>
+        <div class="instruction" id="task-text">---</div>
+        
+        <div class="options-grid" id="choices"></div>
+        <div id="feedback"></div>
+    </div>
+
+    <div id="result-screen" class="hidden">
+        <h1 style="color: var(--primary);">Exam Ready!</h1>
+        <div id="final-score" style="font-size: 4rem; font-weight: 900; margin: 10px 0;">0%</div>
+        <p id="stats-text" style="font-size: 1.2rem; color: #475569; margin-bottom: 25px;"></p>
+        <button class="choice-btn" style="width: 100%; background: var(--primary); color: white; border: none;" id="btn-restart">Restart Practice</button>
+    </div>
+</div>
+
+<script>
+    // The 20 most important irregular verbs for exams
+    const verbBank = [
+        { v1: "Be", v2: "Was / Were", v3: "Been", task: "V2", options: ["Was/Were", "Been", "Beed"] },
+        { v1: "Go", v2: "Went", v3: "Gone", task: "V3", options: ["Went", "Gone", "Goed"] },
+        { v1: "Do", v2: "Did", v3: "Done", task: "V2", options: ["Did", "Done", "Doed"] },
+        { v1: "Have", v2: "Had", v3: "Had", task: "V2", options: ["Haved", "Had", "Has"] },
+        { v1: "See", v2: "Saw", v3: "Seen", task: "V3", options: ["Seen", "Saw", "Seed"] },
+        { v1: "Make", v2: "Made", v3: "Made", task: "V2", options: ["Maked", "Made", "Mad"] },
+        { v1: "Take", v2: "Took", v3: "Taken", task: "V3", options: ["Taked", "Took", "Taken"] },
+        { v1: "Come", v2: "Came", v3: "Come", task: "V2", options: ["Came", "Come", "Comed"] },
+        { v1: "Give", v2: "Gave", v3: "Given", task: "V3", options: ["Gived", "Gave", "Given"] },
+        { v1: "Find", v2: "Found", v3: "Found", task: "V2", options: ["Finded", "Found", "Fond"] },
+        { v1: "Write", v2: "Wrote", v3: "Written", task: "V3", options: ["Wrote", "Writed", "Written"] },
+        { v1: "Speak", v2: "Spoke", v3: "Spoken", task: "V2", options: ["Spoke", "Spoken", "Speaked"] },
+        { v1: "Know", v2: "Knew", v3: "Known", task: "V2", options: ["Knew", "Known", "Knowed"] },
+        { v1: "Think", v2: "Thought", v3: "Thought", task: "V2", options: ["Thought", "Thinked", "Thaught"] },
+        { v1: "Tell", v2: "Told", v3: "Told", task: "V2", options: ["Told", "Telled", "Tall"] },
+        { v1: "Become", v2: "Became", v3: "Become", task: "V2", options: ["Became", "Becomed", "Become"] },
+        { v1: "Show", v2: "Showed", v3: "Shown", task: "V3", options: ["Showed", "Shown", "Showned"] },
+        { v1: "Leave", v2: "Left", v3: "Left", task: "V2", options: ["Left", "Leaved", "Leaf"] },
+        { v1: "Feel", v2: "Felt", v3: "Felt", task: "V2", options: ["Feelt", "Felt", "Feeled"] },
+        { v1: "Eat", v2: "Ate", v3: "Eaten", task: "V3", options: ["Ate", "Eaten", "Eat"] }
+    ];
+
+    let current = 0;
+    let score = 0;
+    let timer;
+    let timeLimit = 45;
+    let remaining;
+    let locked = false; // Double-tap lock
+
+    function startQuiz() {
+        current = 0;
+        score = 0;
+        document.getElementById('game-container').classList.remove('hidden');
+        document.getElementById('result-screen').classList.add('hidden');
+        loadQuestion();
+    }
+
+    function loadQuestion() {
+        locked = false;
+        const app = document.getElementById('quiz-app');
+        app.style.background = "white";
+        document.getElementById('feedback').innerText = "";
+        
+        const q = verbBank[current];
+        document.getElementById('counter').innerText = `${current + 1} / ${verbBank.length}`;
+        document.getElementById('main-verb').innerText = q.v1;
+        document.getElementById('task-text').innerText = `What is the ${q.task} (Past) form?`;
+        
+        const choicesDiv = document.getElementById('choices');
+        choicesDiv.innerHTML = '';
+        
+        q.options.forEach(opt => {
+            const btn = document.createElement('button');
+            btn.className = 'choice-btn';
+            btn.innerText = opt;
+            btn.addEventListener('click', () => handleChoice(opt));
+            choicesDiv.appendChild(btn);
+        });
+
+        startTimer();
+    }
+
+    function startTimer() {
+        remaining = timeLimit;
+        clearInterval(timer);
+        timer = setInterval(() => {
+            remaining -= 0.1;
+            document.getElementById('timer-bar').style.width = (remaining / timeLimit) * 100 + "%";
+            if (remaining <= 0) handleChoice("TIMEOUT");
+        }, 100);
+    }
+
+    function handleChoice(userChoice) {
+        if (locked) return;
+        locked = true;
+        clearInterval(timer);
+
+        const q = verbBank[current];
+        const correct = q.task === "V2" ? q.v2 : q.v3;
+        
+        // Hardened Comparison (.trim().toLowerCase())
+        const isRight = userChoice.trim().toLowerCase() === correct.trim().toLowerCase();
+
+        const app = document.getElementById('quiz-app');
+        if (isRight) {
+            score++;
+            app.style.background = "#D1FAE5";
+            document.getElementById('feedback').style.color = "var(--success)";
+            document.getElementById('feedback').innerText = "Correct!";
+        } else {
+            app.style.background = "#FEE2E2";
+            document.getElementById('feedback').style.color = "var(--error)";
+            document.getElementById('feedback').innerText = `Answer: ${correct}`;
+        }
+
+        setTimeout(() => {
+            current++;
+            if (current < verbBank.length) {
+                loadQuestion();
+            } else {
+                showResults();
+            }
+        }, 900);
+    }
+
+    function showResults() {
+        document.getElementById('game-container').classList.add('hidden');
+        document.getElementById('result-screen').classList.remove('hidden');
+        document.getElementById('quiz-app').style.background = "white";
+        
+        const percent = Math.round((score / verbBank.length) * 100);
+        document.getElementById('final-score').innerText = percent + "%";
+        document.getElementById('stats-text').innerText = `You scored ${score} out of ${verbBank.length}`;
+    }
+
+    document.getElementById('btn-restart').addEventListener('click', startQuiz);
+    startQuiz();
+</script>
+
+</body>
+</html>
